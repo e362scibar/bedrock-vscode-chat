@@ -70,16 +70,20 @@ export class ModelService {
 		}
 
 		const infos: LanguageModelChatInformation[] = [];
-		const regionPrefix = region.split("-")[0];
 
 		for (const m of models) {
 			if (!m.responseStreamingSupported || !m.outputModalities.includes("TEXT")) {
 				continue;
 			}
 
-			const inferenceProfileId = `${regionPrefix}.${m.modelId}`;
-			const hasInferenceProfile = availableProfileIds.has(inferenceProfileId);
-			const modelIdToUse = hasInferenceProfile ? inferenceProfileId : m.modelId;
+            const candidates = [...availableProfileIds].filter(id => id.endsWith(m.modelId));
+            const profileId =
+                candidates.find(id => id.startsWith("jp.")) ??
+                candidates.find(id => id.startsWith("apac.")) ??
+                candidates.find(id => id.startsWith("global.")) ??
+                candidates[0];
+            const hasInferenceProfile = profileId !== undefined;
+            const modelIdToUse = profileId ?? m.modelId;
 
 			// Try to get model properties from OpenRouter, fall back to defaults
 			const properties = await this.openRouterClient.getModelProperties(modelIdToUse);
